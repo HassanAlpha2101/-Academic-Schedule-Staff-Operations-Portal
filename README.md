@@ -48,5 +48,3 @@ The database is organized into five root collections:
 * `classes` — Weekly recurring sessions (`course`, `teacherId`, `day`, `startHour`, `duration`, `room`, `notes`)
 * `logs` — Chronological audit trail and lesson reports
 * `notifications` — Targeted schedule update alerts for instructors
-
- account (`manager@londonspeakingclub.com` / `london123`) and immediately update your password under **Staff & Passwords**.
