@@ -1,0 +1,2424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>London Speaking Club — Academic Schedule & Staff Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+        /* Custom subtle scrollbars for timetable grid */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-slide-in { animation: slideIn 0.2s ease-out forwards; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+    <!-- ===================================================================== -->
+    <!-- FULL-SCREEN LOGIN GATE (SHOWN BEFORE ACCESSING THE APP)               -->
+    <!-- ===================================================================== -->
+    <div id="authGateOverlay" class="fixed inset-0 z-50 bg-slate-950 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-slide-in my-auto">
+            <!-- Header Banner -->
+            <div class="bg-slate-900 px-6 py-6 text-white flex items-center gap-3.5">
+                <div class="brand-logo-box w-12 h-12 rounded-2xl bg-indigo-500 flex items-center justify-center shadow-lg shadow-indigo-500/30 shrink-0 overflow-hidden">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight">London Speaking Club</h1>
+                    <p class="text-xs text-slate-400">Academic Timetable &amp; Staff Portal</p>
+                </div>
+            </div>
+
+            <!-- Password Sign-In Form -->
+            <form onsubmit="handlePasswordSignIn(event)" class="p-6 space-y-4">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">Sign in to your account</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Enter your authorized Manager or Instructor email and password.</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Email Address</label>
+                    <input type="email" id="loginEmailInput" required placeholder="name@londonspeakingclub.com"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Password</label>
+                        <button type="button" onclick="toggleLoginPasswordVisibility()" id="togglePasswordBtn" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-700">
+                            Show
+                        </button>
+                    </div>
+                    <input type="password" id="loginPasswordInput" required placeholder="Enter your password"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <!-- Remember Me -->
+                <div class="flex items-center justify-between pt-0.5">
+                    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                        <input type="checkbox" id="rememberMeCheckbox" checked class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                        <span class="text-xs font-medium text-slate-600">Remember me on this device</span>
+                    </label>
+                    <span id="loginCloudSyncBadge" class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                        Syncing...
+                    </span>
+                </div>
+
+                <div id="loginErrorBox" class="hidden rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-800"></div>
+
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+                    Sign In to Portal
+                </button>
+
+                <!-- Quick Fill Helpers -->
+                <div class="pt-3 border-t border-slate-100">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Quick Fill Authorized Accounts</p>
+                    <div id="quickDemoAccountsList" class="space-y-1.5 max-h-36 overflow-y-auto pr-1"></div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN APP SHELL (HIDDEN UNTIL AUTHENTICATED)                           -->
+    <!-- ===================================================================== -->
+    <div id="mainAppWrapper" class="hidden min-h-screen flex-col lg:flex-row">
+
+        <!-- ================================================================= -->
+        <!-- SIDEBAR NAVIGATION (DESKTOP)                                      -->
+        <!-- ================================================================= -->
+        <aside class="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-slate-900 text-slate-200 border-r border-slate-800 z-30">
+            <!-- Brand Header -->
+            <div class="flex items-center gap-3 px-6 h-16 border-b border-slate-800">
+                <div class="brand-logo-box w-9 h-9 rounded-xl bg-indigo-500 flex items-center justify-center shadow-md shadow-indigo-500/20 overflow-hidden shrink-0">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="font-bold text-white tracking-tight text-sm leading-tight">London Speaking Club</div>
+                    <div class="text-[11px] text-slate-400 font-medium">Timetable &amp; Ops Portal</div>
+                </div>
+            </div>
+
+            <!-- Primary Nav Links -->
+            <nav class="flex-1 px-3 py-5 space-y-1.5">
+                <button onclick="switchTab('manager')" id="nav-manager" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all bg-indigo-600 text-white shadow-sm">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                    <span>Master Timetable</span>
+                </button>
+
+                <button onclick="switchTab('teacher')" id="nav-teacher" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white transition-all">
+                    <span class="flex items-center gap-3">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                        <span>Instructor Portal</span>
+                    </span>
+                    <span id="sidebarUnreadBadge" class="hidden px-2 py-0.5 text-[11px] font-semibold rounded-full bg-rose-500 text-white">0</span>
+                </button>
+
+                <button onclick="switchTab('logs')" id="nav-logs" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white transition-all">
+                    <span class="flex items-center gap-3">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span>Audit &amp; Change Log</span>
+                    </span>
+                    <span id="sidebarLogCount" class="text-xs text-slate-400 font-mono">0</span>
+                </button>
+
+                <div class="pt-4 mt-4 border-t border-slate-800/80">
+                    <div class="px-3.5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Administration</div>
+                    <button id="sidebarManageTeachersBtn" onclick="openTeachersModal()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white transition-all">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        <span>Staff &amp; Passwords</span>
+                    </button>
+                    <button id="sidebarSettingsBtn" onclick="openSettingsModal()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white transition-all">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        <span>Brand &amp; Database</span>
+                    </button>
+                </div>
+            </nav>
+
+            <!-- Active Account Status & Password/Sign Out -->
+            <div class="p-4 border-t border-slate-800 bg-slate-900/60 space-y-2.5">
+                <div class="flex items-center gap-2.5">
+                    <div id="activeUserAvatar" class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center text-xs font-bold shrink-0">M</div>
+                    <div class="min-w-0">
+                        <div id="activeUserEmailBadge" class="text-xs font-semibold text-white truncate">manager@londonspeakingclub.com</div>
+                        <div id="activeUserRoleTag" class="text-[11px] text-emerald-400 font-medium">Manager Access</div>
+                    </div>
+                </div>
+                <button onclick="openChangePasswordModal()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-indigo-600/90 text-slate-200 hover:text-white text-xs font-semibold transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+                    <span>Change Password</span>
+                </button>
+                <button onclick="signOutCurrentUser()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-800 hover:bg-rose-600/90 text-slate-200 hover:text-white text-xs font-semibold transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                    <span>Sign Out / Switch Account</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- ================================================================= -->
+        <!-- MAIN CONTENT SHELL                                                -->
+        <!-- ================================================================= -->
+        <div class="flex-1 lg:pl-64 flex flex-col min-h-screen">
+
+            <!-- TOP HEADER BAR -->
+            <header class="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <!-- Mobile Brand Mark -->
+                    <div class="brand-logo-box lg:hidden w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold text-sm overflow-hidden shrink-0">L</div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-medium text-slate-400 hidden sm:inline">London Speaking Club</span>
+                            <span class="text-slate-300 hidden sm:inline">/</span>
+                            <h1 id="headerViewTitle" class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">Master Timetable</h1>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Status & Notification Controls -->
+                <div class="flex items-center gap-2.5 sm:gap-3">
+                    <!-- Shift Badge -->
+                    <span class="hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200/70">
+                        <svg class="w-3.5 h-3.5 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        12:00 PM – 9:00 PM
+                    </span>
+
+                    <!-- Notification Bell Drawer Trigger -->
+                    <button onclick="toggleNotificationDrawer()" class="relative p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition" title="Schedule Alerts & Notifications">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+                        <span id="headerAlertBadge" class="hidden absolute -top-1 -right-1 w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow-xs">0</span>
+                    </button>
+
+                    <!-- Data Source Pill -->
+                    <button onclick="openSettingsModal()" id="connectionBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200/80 hover:bg-amber-100 transition">
+                        <span id="connectionDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+                        <span id="connectionLabel" class="hidden sm:inline">Local Demo Mode</span>
+                        <span class="sm:hidden">Sync</span>
+                    </button>
+
+                    <!-- Mobile Change Password -->
+                    <button onclick="openChangePasswordModal()" class="lg:hidden px-2.5 py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 text-xs font-semibold flex items-center gap-1" title="Change Password">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+                    </button>
+
+                    <!-- Mobile Sign Out / Switch Account -->
+                    <button onclick="signOutCurrentUser()" class="lg:hidden px-2.5 py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-rose-50 hover:text-rose-600 text-xs font-semibold flex items-center gap-1" title="Sign Out">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                    </button>
+                </div>
+            </header>
+
+            <!-- MOBILE NAVIGATION BAR -->
+            <div class="lg:hidden bg-white border-b border-slate-200 px-3 py-2 flex items-center gap-1.5 overflow-x-auto">
+                <button onclick="switchTab('manager')" id="mnav-manager" class="mnav-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white whitespace-nowrap">Master Timetable</button>
+                <button onclick="switchTab('teacher')" id="mnav-teacher" class="mnav-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap">Instructor Portal</button>
+                <button onclick="switchTab('logs')" id="mnav-logs" class="mnav-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap">Audit Log</button>
+                <button id="mobileManageTeachersBtn" onclick="openTeachersModal()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap ml-auto">+ Staff</button>
+            </div>
+
+            <!-- ============================================================= -->
+            <!-- VIEW 1: MASTER TIMETABLE                                      -->
+            <!-- ============================================================= -->
+            <main id="view-manager" class="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto space-y-6">
+                <!-- Top Action & Filter Bar -->
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Weekly Master Timetable</h2>
+                        <p id="masterSubtitleText" class="text-sm text-slate-500 mt-0.5">Coordinate speaking club cohorts, rooms, and instructor allocations across the 12:00 PM – 9:00 PM shift.</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <!-- Teacher Filter Dropdown -->
+                        <div class="relative">
+                            <select id="managerTeacherFilter" onchange="renderManagerGrid()" class="appearance-none bg-white border border-slate-200 rounded-xl pl-3.5 pr-9 py-2 text-xs sm:text-sm font-medium text-slate-700 shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="ALL">All Instructors</option>
+                            </select>
+                            <svg class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                        </div>
+
+                        <button id="headerManageTeachersBtn" onclick="openTeachersModal()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs sm:text-sm font-semibold shadow-2xs transition flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                            <span>Staff &amp; Passwords</span>
+                        </button>
+
+                        <button id="headerNewSessionBtn" onclick="openSessionModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm shadow-indigo-600/20 transition flex items-center gap-1.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                            <span>New Session</span>
+                        </button>
+
+                        <span id="teacherReadOnlyBanner" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                            Instructor View-Only Timetable
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Summary KPI Strip -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex items-center justify-between">
+                        <div>
+                            <div class="text-xs font-medium text-slate-500">Active Sessions</div>
+                            <div id="kpiTotalClasses" class="text-2xl font-bold text-slate-900 mt-1">0</div>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex items-center justify-between">
+                        <div>
+                            <div class="text-xs font-medium text-slate-500">Weekly Teaching Hours</div>
+                            <div id="kpiTotalHours" class="text-2xl font-bold text-slate-900 mt-1">0h</div>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex items-center justify-between">
+                        <div>
+                            <div class="text-xs font-medium text-slate-500">Rostered Instructors</div>
+                            <div id="kpiActiveTeachers" class="text-2xl font-bold text-slate-900 mt-1">0</div>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex items-center justify-between">
+                        <div>
+                            <div class="text-xs font-medium text-slate-500">Lesson Reports</div>
+                            <div id="kpiLessonLogs" class="text-2xl font-bold text-slate-900 mt-1">0</div>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interactive Weekly Timetable Matrix -->
+                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+                    <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/60">
+                        <div class="flex items-center gap-2 text-xs text-slate-500">
+                            <span id="gridHintText">Click any empty slot to schedule a class, or click an existing session card to edit or reassign.</span>
+                        </div>
+                        <div id="teacherLegend" class="flex flex-wrap items-center gap-2"></div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full min-w-[920px] border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200">
+                                    <th class="w-24 py-3 px-3 text-left text-[11px] font-bold uppercase tracking-wider text-slate-400 border-r border-slate-200/80 sticky left-0 bg-slate-50 z-10">Time</th>
+                                    <th class="py-3 px-3 text-left text-xs font-bold text-slate-700 border-r border-slate-200/70 w-[14.2%]">Monday</th>
+                                    <th class="py-3 px-3 text-left text-xs font-bold text-slate-700 border-r border-slate-200/70 w-[14.2%]">Tuesday</th>
+                                    <th class="py-3 px-3 text-left text-xs font-bold text-slate-700 border-r border-slate-200/70 w-[14.2%]">Wednesday</th>
+                                    <th class="py-3 px-3 text-left text-xs font-bold text-slate-700 border-r border-slate-200/70 w-[14.2%]">Thursday</th>
+                                    <th class="py-3 px-3 text-left text-xs font-bold text-slate-700 border-r border-slate-200/70 w-[14.2%]">Friday</th>
+                                    <th class="py-3 px-3 text-left text-xs font-bold text-slate-700 border-r border-slate-200/70 w-[14.2%]">Saturday</th>
+                                    <th class="py-3 px-3 text-left text-xs font-bold text-slate-700 w-[14.2%]">Sunday</th>
+                                </tr>
+                            </thead>
+                            <tbody id="timetableBody" class="divide-y divide-slate-200/80">
+                                <!-- Rows 12:00 PM - 8:00 PM injected via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Instructor Class Activity & Lesson Reports Feed (Manager View) -->
+                <div id="managerLessonReportsSection" class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/70">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Instructor Class Activity &amp; Lesson Reports</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">Real-time post-session notes and attendance updates submitted by teachers.</p>
+                        </div>
+                        <span id="managerUnreadLogsPill" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">0 Reports</span>
+                    </div>
+                    <div id="managerLessonReportsList" class="divide-y divide-slate-100">
+                        <!-- Lesson report items rendered here -->
+                    </div>
+                </div>
+            </main>
+
+            <!-- ============================================================= -->
+            <!-- VIEW 2: INSTRUCTOR PORTAL                                     -->
+            <!-- ============================================================= -->
+            <main id="view-teacher" class="hidden flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto space-y-6">
+                <!-- Instructor Banner & Quick Stats -->
+                <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-5">
+                    <div class="flex items-center gap-4">
+                        <div id="teacherPortalAvatar" class="w-14 h-14 rounded-2xl bg-indigo-600 text-white flex items-center justify-center text-xl font-bold shadow-sm shrink-0">SC</div>
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Instructor Portal</span>
+                                <span class="text-slate-300">•</span>
+                                <span id="teacherPortalEmail" class="text-xs font-medium text-slate-500">sarah@londonspeakingclub.com</span>
+                            </div>
+                            <div class="mt-1 flex items-center gap-2.5">
+                                <h2 id="teacherPortalNameHeading" class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Sarah Connor</h2>
+                                <select id="teacherPortalSelector" onchange="switchSelectedTeacher(this.value)" class="hidden text-base font-bold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                            </div>
+                            <p id="teacherPortalSpecialty" class="text-xs sm:text-sm text-slate-500 mt-1">IELTS Speaking &amp; Fluency</p>
+                        </div>
+                    </div>
+
+                    <!-- Teacher Quick Stats & Self-Service Change Password -->
+                    <div class="space-y-2.5">
+                        <div class="grid grid-cols-3 gap-3 sm:gap-4">
+                            <div class="rounded-xl bg-slate-50 border border-slate-200/70 px-4 py-3">
+                                <div class="text-xs font-medium text-slate-500">Weekly Hours</div>
+                                <div id="statTeacherHours" class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">0h</div>
+                            </div>
+                            <div class="rounded-xl bg-slate-50 border border-slate-200/70 px-4 py-3">
+                                <div class="text-xs font-medium text-slate-500">Sessions</div>
+                                <div id="statTeacherClasses" class="text-xl sm:text-2xl font-bold text-indigo-600 mt-0.5">0</div>
+                            </div>
+                            <div class="rounded-xl bg-slate-50 border border-slate-200/70 px-4 py-3">
+                                <div class="text-xs font-medium text-slate-500">Busiest Day</div>
+                                <div id="statTeacherBusiest" class="text-base sm:text-lg font-bold text-slate-900 mt-1">—</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-end">
+                            <button onclick="openChangePasswordModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 text-xs font-semibold transition">
+                                <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+                                Change My Password
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Teacher Personal Notifications Banner -->
+                <div id="teacherAlertsBox" class="hidden bg-amber-50/90 border border-amber-200 rounded-2xl p-4 sm:p-5 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+                            <h3 class="text-sm font-bold text-amber-950">Recent Schedule Updates For You</h3>
+                        </div>
+                        <button onclick="markTeacherNotificationsRead()" class="text-xs font-semibold text-amber-800 hover:text-amber-950 underline">Acknowledge All</button>
+                    </div>
+                    <div id="teacherAlertsList" class="space-y-2"></div>
+                </div>
+
+                <!-- Day-by-Day Assigned Classes -->
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-base font-bold text-slate-900">Your Assigned Weekly Classes</h3>
+                        <span class="text-xs text-slate-500">Log completed lessons or report schedule conflicts directly to the Manager</span>
+                    </div>
+                    <div id="teacherScheduleCards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <!-- Teacher session cards injected via JS -->
+                    </div>
+                </div>
+            </main>
+
+            <!-- ============================================================= -->
+            <!-- VIEW 3: AUDIT & CHANGE LOG                                    -->
+            <!-- ============================================================= -->
+            <main id="view-logs" class="hidden flex-1 p-4 sm:p-6 lg:p-8 max-w-5xl w-full mx-auto space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Audit &amp; Activity Log</h2>
+                        <p class="text-sm text-slate-500 mt-0.5">Complete chronological trail of schedule changes, password updates, and instructor class reports.</p>
+                    </div>
+
+                    <!-- Filter Pills -->
+                    <div class="inline-flex rounded-xl bg-slate-200/70 p-1 self-start">
+                        <button onclick="setLogFilter('ALL')" id="logfilter-ALL" class="logfilter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-2xs">All</button>
+                        <button onclick="setLogFilter('SCHEDULE')" id="logfilter-SCHEDULE" class="logfilter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900">Schedule Edits</button>
+                        <button onclick="setLogFilter('LESSON')" id="logfilter-LESSON" class="logfilter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900">Lesson Reports</button>
+                        <button onclick="setLogFilter('REQUEST')" id="logfilter-REQUEST" class="logfilter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900">Instructor Flags</button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
+                    <div id="auditLogFeed" class="divide-y divide-slate-100">
+                        <!-- Audit items injected via JS -->
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SLIDE-OVER NOTIFICATION DRAWER                                        -->
+    <!-- ===================================================================== -->
+    <div id="notificationDrawerBackdrop" onclick="toggleNotificationDrawer(false)" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden transition-opacity"></div>
+    <aside id="notificationDrawer" class="fixed inset-y-0 right-0 w-full max-w-md bg-white shadow-2xl border-l border-slate-200 z-50 transform translate-x-full transition-transform duration-200 flex flex-col">
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+            <div>
+                <h3 class="text-base font-bold text-slate-900">Schedule Notifications</h3>
+                <p class="text-xs text-slate-500">Live alerts dispatched when sessions are created or modified</p>
+            </div>
+            <button onclick="toggleNotificationDrawer(false)" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <div class="px-6 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+            <span id="drawerCountLabel" class="text-xs font-medium text-slate-500">0 notifications</span>
+            <button onclick="markAllNotificationsRead()" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">Mark all read</button>
+        </div>
+        <div id="notificationDrawerList" class="flex-1 overflow-y-auto divide-y divide-slate-100 p-2"></div>
+    </aside>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: CREATE / EDIT CLASS SESSION (MANAGER)                        -->
+    <!-- ===================================================================== -->
+    <div id="sessionModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg overflow-hidden animate-slide-in">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 id="sessionModalTitle" class="text-base font-bold text-slate-900">Schedule New Session</h3>
+                <button onclick="closeSessionModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <form id="sessionForm" onsubmit="handleSessionSubmit(event)" class="p-6 space-y-4">
+                <input type="hidden" id="sessionIdInput">
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Course / Cohort Title</label>
+                    <input type="text" id="sessionCourseInput" required placeholder="e.g., B2 Fluency & Debate Club" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Assigned Instructor</label>
+                        <select id="sessionTeacherInput" required onchange="checkModalConflicts()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Room / Zoom Link</label>
+                        <input type="text" id="sessionRoomInput" required placeholder="e.g., Room 101 or Zoom B" onchange="checkModalConflicts()" onkeyup="checkModalConflicts()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Day</label>
+                        <select id="sessionDayInput" onchange="checkModalConflicts()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="Monday">Monday</option>
+                            <option value="Tuesday">Tuesday</option>
+                            <option value="Wednesday">Wednesday</option>
+                            <option value="Thursday">Thursday</option>
+                            <option value="Friday">Friday</option>
+                            <option value="Saturday">Saturday</option>
+                            <option value="Sunday">Sunday</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Start Time</label>
+                        <select id="sessionStartInput" onchange="checkModalConflicts()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Duration</label>
+                        <select id="sessionDurationInput" onchange="checkModalConflicts()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="1">1 Hour</option>
+                            <option value="2">2 Hours</option>
+                            <option value="3">3 Hours</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Live Conflict Detection Alert -->
+                <div id="conflictWarningBox" class="hidden rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-800 flex items-start gap-2.5">
+                    <svg class="w-4 h-4 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    <div id="conflictWarningText">Conflict detected.</div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Session Notes (Optional)</label>
+                    <input type="text" id="sessionNotesInput" placeholder="e.g., Focus on Part 2 cue cards & idioms" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <!-- Instant Notification Toggle -->
+                <label class="flex items-center gap-2.5 pt-1 cursor-pointer select-none">
+                    <input type="checkbox" id="sessionNotifyCheckbox" checked class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                    <span class="text-xs font-medium text-slate-700">Notify affected instructor(s) immediately about this schedule update</span>
+                </label>
+
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+                    <button type="button" id="deleteSessionBtn" onclick="handleDeleteSession()" class="hidden px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">
+                        Delete Session
+                    </button>
+                    <div class="flex items-center gap-2 ml-auto">
+                        <button type="button" onclick="closeSessionModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+                        <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm">Save &amp; Publish</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: INSTRUCTOR ISSUE / CONFLICT REPORT                           -->
+    <!-- ===================================================================== -->
+    <div id="flagModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden animate-slide-in">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900">Report Schedule Issue / Request Change</h3>
+                <button onclick="closeFlagModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <form onsubmit="handleFlagSubmit(event)" class="p-6 space-y-4">
+                <input type="hidden" id="flagSessionIdInput">
+                <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3">
+                    <div id="flagSessionSummary" class="text-xs font-semibold text-slate-800"></div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Reason / Requested Adjustment</label>
+                    <textarea id="flagReasonInput" rows="3" required placeholder="e.g., Unavailable on Thursday at 4:00 PM due to exam invigilation — can we shift to 6:00 PM?" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeFlagModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 shadow-sm">Send Request to Manager</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: INSTRUCTOR CLASS LESSON REPORT                               -->
+    <!-- ===================================================================== -->
+    <div id="lessonLogModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden animate-slide-in">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900">Log Completed Class Work</h3>
+                <button onclick="closeLessonLogModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <form onsubmit="handleLessonLogSubmit(event)" class="p-6 space-y-4">
+                <input type="hidden" id="lessonLogSessionIdInput">
+                <div class="rounded-xl bg-indigo-50/70 border border-indigo-100 p-3">
+                    <div id="lessonLogSessionSummary" class="text-xs font-semibold text-indigo-950"></div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Topic Covered &amp; Session Notes</label>
+                    <textarea id="lessonLogNotesInput" rows="3" required placeholder="e.g., Covered Unit 4 Debating Techniques. 9/10 students attended and completed mock speaking pairs." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeLessonLogModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm">Submit Report to Manager</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 4: MANAGE STAFF ROSTER, MANAGER EMAILS & PASSWORDS              -->
+    <!-- ===================================================================== -->
+    <div id="teachersModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl overflow-hidden animate-slide-in">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">Staff Roster, Manager Access &amp; Passwords</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Authorize emails and set login passwords for managers and instructors.</p>
+                </div>
+                <button onclick="closeTeachersModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="p-6 space-y-6 max-h-[82vh] overflow-y-auto">
+                <!-- Section A: Authorized Manager Emails & Passwords -->
+                <div class="rounded-2xl bg-indigo-50/60 border border-indigo-100 p-4 space-y-3">
+                    <div>
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-900">Authorized Manager Accounts</h4>
+                        <p class="text-[11px] text-indigo-700/80 mt-0.5">Managers have full permissions to edit the timetable, manage staff, and reset passwords.</p>
+                    </div>
+                    <form onsubmit="handleAddManagerEmail(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                        <input type="email" id="newManagerEmailInput" required placeholder="manager@londonspeakingclub.com" class="sm:col-span-6 px-3.5 py-2 rounded-xl border border-indigo-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <input type="text" id="newManagerPasswordInput" required placeholder="Password (e.g., london123)" class="sm:col-span-3 px-3.5 py-2 rounded-xl border border-indigo-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <button type="submit" class="sm:col-span-3 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold whitespace-nowrap">+ Add Manager</button>
+                    </form>
+                    <div id="managerEmailsList" class="space-y-2"></div>
+                </div>
+
+                <!-- Section B: Add New Instructor -->
+                <div class="space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600">Add New Instructor</h4>
+                    <form onsubmit="handleAddTeacher(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                        <input type="text" id="newTeacherName" required placeholder="Full Name" class="sm:col-span-3 px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <input type="email" id="newTeacherEmail" required placeholder="Email Address" class="sm:col-span-4 px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <input type="text" id="newTeacherPassword" required placeholder="Password" value="london123" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <input type="text" id="newTeacherSpecialty" required placeholder="Specialty" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <button type="submit" class="sm:col-span-1 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">+</button>
+                    </form>
+
+                    <div id="teachersManageList" class="divide-y divide-slate-100 border border-slate-200/80 rounded-xl overflow-hidden"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 5: BRAND ICON & FIRESTORE CLOUD SYNC SETTINGS                   -->
+    <!-- ===================================================================== -->
+    <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg overflow-hidden animate-slide-in">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900">Brand Icon &amp; Cloud Sync Settings</h3>
+                <button onclick="closeSettingsModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
+                <!-- App Logo Upload -->
+                <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <div class="text-xs font-bold uppercase tracking-wider text-slate-700">School Brand Icon</div>
+                            <p class="text-[11px] text-slate-500">Displayed in the header, sidebar, and sign-in screen.</p>
+                        </div>
+                        <button type="button" onclick="resetBrandIcon()" class="text-xs font-semibold text-slate-500 hover:text-rose-600">Reset Default</button>
+                    </div>
+                    <input type="file" accept="image/*" onchange="handleBrandIconUpload(event)" class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                </div>
+
+                <!-- Firebase Configuration -->
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-bold uppercase tracking-wider text-slate-700">Firebase Firestore Config (JSON)</label>
+                        <button type="button" onclick="resetDemoSeedData()" class="text-xs font-semibold text-amber-700 hover:underline">Restore Sample Schedule</button>
+                    </div>
+                    <textarea id="firebaseConfigInput" rows="5" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}' class="w-full p-3 rounded-xl border border-slate-200 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                    <p id="firebaseErrorText" class="text-xs text-rose-600 hidden"></p>
+                    <div class="flex justify-end gap-2">
+                        <button type="button" onclick="connectFirebaseFromUI()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm">
+                            Connect &amp; Sync Firestore
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 6: CHANGE ACCOUNT PASSWORD (TEACHER & MANAGER SELF-SERVICE)     -->
+    <!-- ===================================================================== -->
+    <div id="changePasswordModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden animate-slide-in">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">Change Your Password</h3>
+                    <p id="changePasswordAccountLabel" class="text-xs text-slate-500 mt-0.5"></p>
+                </div>
+                <button onclick="closeChangePasswordModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <form onsubmit="handleSelfPasswordChange(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Current Password</label>
+                    <input type="password" id="currentPasswordInput" required placeholder="Enter current password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">New Password</label>
+                    <input type="password" id="newSelfPasswordInput" required minlength="4" placeholder="At least 4 characters" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Confirm New Password</label>
+                    <input type="password" id="confirmSelfPasswordInput" required minlength="4" placeholder="Re-enter new password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div id="changePasswordErrorBox" class="hidden rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-800"></div>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" onclick="closeChangePasswordModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm">Save New Password</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Floating Toast Notification -->
+    <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg border border-slate-700">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span id="toastMessage">Saved</span>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- APPLICATION LOGIC (PASSWORD AUTH + FIRESTORE LIVE SYNC)               -->
+    <!-- ===================================================================== -->
+    <script type="module">
+        import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import {
+            getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, getDocs
+        } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        // ------------------------------------------------------------------
+        // DEFAULT LIVE FIREBASE CONFIGURATION (LONDON SPEAKING CLUB)
+        // ------------------------------------------------------------------
+        const DEFAULT_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyCdZlT1AqaKs6KqujMdl1aCEzinFXkgznk",
+            authDomain: "london-speaking-club.firebaseapp.com",
+            projectId: "london-speaking-club",
+            storageBucket: "london-speaking-club.firebasestorage.app",
+            messagingSenderId: "586719068347",
+            appId: "1:586719068347:web:793c6fd770d2daf7b8e99e"
+        };
+
+        // ------------------------------------------------------------------
+        // CONSTANTS & SEED DATA
+        // ------------------------------------------------------------------
+        const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+        const HOURS = [12, 13, 14, 15, 16, 17, 18, 19, 20];
+        const DEFAULT_MANAGER_EMAIL = "manager@londonspeakingclub.com";
+        const DEFAULT_STAFF_PASSWORD = "london123";
+        const STORAGE_KEY = "londonspeakingclub_schedule_v2";
+        const FB_CONFIG_KEY = "londonspeakingclub_fb_config";
+        const AUTH_SESSION_KEY = "londonspeakingclub_auth_session_v1";
+        const BRAND_ICON_KEY = "londonspeakingclub_brand_icon";
+
+        const COLOR_PALETTES = [
+            { key: "indigo", bg: "bg-indigo-50", border: "border-indigo-200", text: "text-indigo-900", sub: "text-indigo-700", badge: "bg-indigo-600", dot: "bg-indigo-500" },
+            { key: "emerald", bg: "bg-emerald-50", border: "border-emerald-200", text: "text-emerald-900", sub: "text-emerald-700", badge: "bg-emerald-600", dot: "bg-emerald-500" },
+            { key: "amber", bg: "bg-amber-50", border: "border-amber-200", text: "text-amber-900", sub: "text-amber-700", badge: "bg-amber-600", dot: "bg-amber-500" },
+            { key: "sky", bg: "bg-sky-50", border: "border-sky-200", text: "text-sky-900", sub: "text-sky-700", badge: "bg-sky-600", dot: "bg-sky-500" },
+            { key: "rose", bg: "bg-rose-50", border: "border-rose-200", text: "text-rose-900", sub: "text-rose-700", badge: "bg-rose-600", dot: "bg-rose-500" },
+            { key: "violet", bg: "bg-violet-50", border: "border-violet-200", text: "text-violet-900", sub: "text-violet-700", badge: "bg-violet-600", dot: "bg-violet-500" }
+        ];
+
+        const SEED_DATA = {
+            managers: [
+                { email: DEFAULT_MANAGER_EMAIL, password: DEFAULT_STAFF_PASSWORD }
+            ],
+            teachers: [
+                { id: "t1", name: "Sarah Connor", email: "sarah@londonspeakingclub.com", password: DEFAULT_STAFF_PASSWORD, specialty: "IELTS Speaking & Fluency", color: "indigo" },
+                { id: "t2", name: "David Miller", email: "david@londonspeakingclub.com", password: DEFAULT_STAFF_PASSWORD, specialty: "Business English & Debate", color: "emerald" },
+                { id: "t3", name: "Elena Rostova", email: "elena@londonspeakingclub.com", password: DEFAULT_STAFF_PASSWORD, specialty: "Pronunciation & Phonetics", color: "amber" },
+                { id: "t4", name: "Marcus Vance", email: "marcus@londonspeakingclub.com", password: DEFAULT_STAFF_PASSWORD, specialty: "Conversational Confidence", color: "sky" }
+            ],
+            classes: [
+                { id: "c101", course: "B2 Fluency & Debate Club", teacherId: "t1", day: "Monday", startHour: 13, duration: 2, room: "Studio A", notes: "Focus on persuasive arguments & British idioms" },
+                { id: "c102", course: "Business Pitch Workshop", teacherId: "t2", day: "Monday", startHour: 16, duration: 2, room: "Boardroom 2", notes: "Executive presentation practice" },
+                { id: "c103", course: "RP Accent & Phonetics Lab", teacherId: "t3", day: "Tuesday", startHour: 14, duration: 1, room: "Studio B", notes: "Connected speech & vowel drills" },
+                { id: "c104", course: "IELTS Band 8 Speaking", teacherId: "t1", day: "Wednesday", startHour: 15, duration: 2, room: "Studio A", notes: "Part 2 long-turn cue cards" },
+                { id: "c105", course: "Evening Social Speaking", teacherId: "t4", day: "Thursday", startHour: 18, duration: 2, room: "Lounge Hall", notes: "Small-group roundtable topics" },
+                { id: "c106", course: "Weekend Public Speaking", teacherId: "t2", day: "Saturday", startHour: 12, duration: 2, room: "Auditorium", notes: "Impromptu 3-minute speeches" }
+            ],
+            logs: [
+                {
+                    id: "l1",
+                    timestamp: Date.now() - 3600 * 1000 * 5,
+                    action: "CREATE",
+                    actorRole: "Manager",
+                    actorName: "Academic Manager",
+                    summary: "Published initial weekly speaking club timetable",
+                    details: "6 active speaking sessions scheduled across 4 instructors."
+                },
+                {
+                    id: "l2",
+                    timestamp: Date.now() - 3600 * 1000 * 2,
+                    action: "LESSON_LOG",
+                    actorRole: "Teacher",
+                    actorName: "Sarah Connor",
+                    teacherId: "t1",
+                    sessionId: "c101",
+                    courseTitle: "B2 Fluency & Debate Club",
+                    summary: "Sarah Connor logged completed lesson for B2 Fluency & Debate Club",
+                    details: "Completed debate round on remote work vs. office culture. 8/8 students participated actively."
+                }
+            ],
+            notifications: [
+                {
+                    id: "n1",
+                    teacherId: "t1",
+                    timestamp: Date.now() - 3600 * 1000 * 4,
+                    title: "Timetable Published",
+                    message: "Your Monday 1:00 PM & Wednesday 3:00 PM sessions are live.",
+                    read: false
+                }
+            ]
+        };
+
+        // ------------------------------------------------------------------
+        // UNIFIED DATA SERVICE (LOCALSTORAGE + FIRESTORE LIVE SYNC)
+        // ------------------------------------------------------------------
+        class ScheduleService {
+            constructor() {
+                this.mode = "local";
+                this.db = null;
+                this.unsubscribers = [];
+                this.listeners = [];
+                this.managers = [];
+                this.teachers = [];
+                this.classes = [];
+                this.logs = [];
+                this.notifications = [];
+                this.loadLocal();
+            }
+
+            subscribe(fn) {
+                this.listeners.push(fn);
+            }
+
+            notify() {
+                this.saveLocal();
+                this.listeners.forEach(fn => fn());
+            }
+
+            normalizeManagers(rawList) {
+                const map = new Map();
+                map.set(DEFAULT_MANAGER_EMAIL, { email: DEFAULT_MANAGER_EMAIL, password: DEFAULT_STAFF_PASSWORD });
+                (rawList || []).forEach(item => {
+                    if (typeof item === "string") {
+                        const em = item.trim().toLowerCase();
+                        if (em) map.set(em, { email: em, password: DEFAULT_STAFF_PASSWORD });
+                    } else if (item && item.email) {
+                        const em = item.email.trim().toLowerCase();
+                        if (em) map.set(em, { email: em, password: (item.password || DEFAULT_STAFF_PASSWORD).trim() });
+                    }
+                });
+                return Array.from(map.values());
+            }
+
+            loadLocal() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        this.managers = this.normalizeManagers(parsed.managers);
+                        this.teachers = (parsed.teachers || SEED_DATA.teachers).map(t => ({
+                            ...t,
+                            password: (t.password || DEFAULT_STAFF_PASSWORD).trim()
+                        }));
+                        this.classes = parsed.classes || SEED_DATA.classes;
+                        this.logs = parsed.logs || SEED_DATA.logs;
+                        this.notifications = parsed.notifications || SEED_DATA.notifications;
+                        return;
+                    }
+                } catch (e) {
+                    console.warn("Local storage read failed, using seed data", e);
+                }
+                this.resetToSeed(false);
+            }
+
+            saveLocal() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                        managers: this.managers,
+                        teachers: this.teachers,
+                        classes: this.classes,
+                        logs: this.logs,
+                        notifications: this.notifications
+                    }));
+                } catch (e) {
+                    console.warn("Local storage save failed", e);
+                }
+            }
+
+            resetToSeed(broadcast = true) {
+                const clone = JSON.parse(JSON.stringify(SEED_DATA));
+                this.managers = this.normalizeManagers(clone.managers);
+                this.teachers = clone.teachers;
+                this.classes = clone.classes;
+                this.logs = clone.logs;
+                this.notifications = clone.notifications;
+                if (broadcast) this.notify();
+            }
+
+            async connectFirebase(configObj) {
+                this.unsubscribers.forEach(unsub => unsub());
+                this.unsubscribers = [];
+
+                if (getApps().length > 0) {
+                    await Promise.all(getApps().map(app => deleteApp(app)));
+                }
+
+                const app = initializeApp(configObj);
+                const db = getFirestore(app);
+                this.db = db;
+                this.mode = "firebase";
+                localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(configObj));
+
+                // Seed initial Firestore collections if completely empty
+                const teachersSnap = await getDocs(collection(db, "teachers"));
+                if (teachersSnap.empty) {
+                    for (const m of this.managers) {
+                        await setDoc(doc(db, "managers", m.email), m);
+                    }
+                    for (const t of this.teachers) {
+                        await setDoc(doc(db, "teachers", t.id), t);
+                    }
+                    for (const c of this.classes) {
+                        await setDoc(doc(db, "classes", c.id), c);
+                    }
+                    for (const l of this.logs) {
+                        await setDoc(doc(db, "logs", l.id), l);
+                    }
+                    for (const n of this.notifications) {
+                        await setDoc(doc(db, "notifications", n.id), n);
+                    }
+                }
+
+                const collections = ["managers", "teachers", "classes", "logs", "notifications"];
+                collections.forEach(colName => {
+                    const unsub = onSnapshot(collection(db, colName), snapshot => {
+                        const items = snapshot.docs.map(d => ({ ...d.data(), id: d.id }));
+                        if (colName === "managers") {
+                            this.managers = this.normalizeManagers(items.map(d => ({
+                                email: d.email || d.id,
+                                password: d.password || DEFAULT_STAFF_PASSWORD
+                            })));
+                        } else if (colName === "teachers") {
+                            this.teachers = items.map(t => ({
+                                ...t,
+                                password: (t.password || DEFAULT_STAFF_PASSWORD).trim()
+                            }));
+                        } else if (colName === "logs" || colName === "notifications") {
+                            this[colName] = items.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                        } else {
+                            this[colName] = items;
+                        }
+                        this.notify();
+                    });
+                    this.unsubscribers.push(unsub);
+                });
+
+                this.notify();
+            }
+
+            async addManagerAccount(email, password) {
+                const cleanEmail = email.trim().toLowerCase();
+                const cleanPwd = (password || DEFAULT_STAFF_PASSWORD).trim();
+                if (!cleanEmail) return;
+                const record = { email: cleanEmail, password: cleanPwd };
+                const idx = this.managers.findIndex(m => m.email === cleanEmail);
+                if (idx >= 0) this.managers[idx] = record;
+                else this.managers.push(record);
+                this.notify();
+                if (this.mode === "firebase" && this.db) {
+                    await setDoc(doc(this.db, "managers", cleanEmail), record);
+                }
+            }
+
+            async removeManagerAccount(email) {
+                const cleanEmail = email.trim().toLowerCase();
+                if (cleanEmail === DEFAULT_MANAGER_EMAIL) return;
+                this.managers = this.managers.filter(m => m.email !== cleanEmail);
+                this.notify();
+                if (this.mode === "firebase" && this.db) {
+                    await deleteDoc(doc(this.db, "managers", cleanEmail));
+                }
+            }
+
+            async saveClass(sessionObj, isNew) {
+                if (isNew) {
+                    this.classes.push(sessionObj);
+                } else {
+                    const idx = this.classes.findIndex(c => c.id === sessionObj.id);
+                    if (idx >= 0) this.classes[idx] = sessionObj;
+                    else this.classes.push(sessionObj);
+                }
+                this.notify();
+                if (this.mode === "firebase" && this.db) {
+                    await setDoc(doc(this.db, "classes", sessionObj.id), sessionObj);
+                }
+            }
+
+            async deleteClass(sessionId) {
+                this.classes = this.classes.filter(c => c.id !== sessionId);
+                this.notify();
+                if (this.mode === "firebase" && this.db) {
+                    await deleteDoc(doc(this.db, "classes", sessionId));
+                }
+            }
+
+            async saveTeacher(teacherObj, isNew) {
+                const record = { ...teacherObj, password: (teacherObj.password || DEFAULT_STAFF_PASSWORD).trim() };
+                if (isNew) {
+                    this.teachers.push(record);
+                } else {
+                    const idx = this.teachers.findIndex(t => t.id === record.id);
+                    if (idx >= 0) this.teachers[idx] = record;
+                }
+                this.notify();
+                if (this.mode === "firebase" && this.db) {
+                    await setDoc(doc(this.db, "teachers", record.id), record);
+                }
+            }
+
+            async deleteTeacher(teacherId) {
+                this.teachers = this.teachers.filter(t => t.id !== teacherId);
+                this.notify();
+                if (this.mode === "firebase" && this.db) {
+                    await deleteDoc(doc(this.db, "teachers", teacherId));
+                }
+            }
+
+            async addLog(logEntry) {
+                const entry = {
+                    id: "log_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+                    timestamp: Date.now(),
+                    ...logEntry
+                };
+                this.logs.unshift(entry);
+                this.notify();
+                if (this.mode === "firebase" && this.db) {
+                    await setDoc(doc(this.db, "logs", entry.id), entry);
+                }
+            }
+
+            async addNotification(notifObj) {
+                const entry = {
+                    id: "notif_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+                    timestamp: Date.now(),
+                    read: false,
+                    ...notifObj
+                };
+                this.notifications.unshift(entry);
+                this.notify();
+                if (this.mode === "firebase" && this.db) {
+                    await setDoc(doc(this.db, "notifications", entry.id), entry);
+                }
+            }
+
+            async markNotificationsRead(teacherId = null) {
+                const updated = [];
+                this.notifications.forEach(n => {
+                    if (!n.read && (!teacherId || n.teacherId === teacherId)) {
+                        n.read = true;
+                        updated.push(n);
+                    }
+                });
+                this.notify();
+                if (this.mode === "firebase" && this.db) {
+                    for (const n of updated) {
+                        await setDoc(doc(this.db, "notifications", n.id), n);
+                    }
+                }
+            }
+        }
+
+        const scheduleService = new ScheduleService();
+
+        // ------------------------------------------------------------------
+        // APP STATE
+        // ------------------------------------------------------------------
+        let currentUser = null; // { role: 'manager' | 'teacher', email, name, teacherId? }
+        let activeTab = "manager";
+        let selectedTeacherId = scheduleService.teachers[0]?.id || "t1";
+        let currentLogFilter = "ALL";
+
+        // ------------------------------------------------------------------
+        // UTILITY HELPERS
+        // ------------------------------------------------------------------
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return "";
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function formatHour(hour24) {
+            const h = Number(hour24);
+            if (h === 12) return "12:00 PM";
+            if (h > 12) return `${h - 12}:00 PM`;
+            return `${h}:00 AM`;
+        }
+
+        function formatRelativeTime(ts) {
+            if (!ts) return "Just now";
+            const diffSec = Math.max(1, Math.floor((Date.now() - ts) / 1000));
+            if (diffSec < 60) return "Just now";
+            const diffMin = Math.floor(diffSec / 60);
+            if (diffMin < 60) return `${diffMin}m ago`;
+            const diffHr = Math.floor(diffMin / 60);
+            if (diffHr < 24) return `${diffHr}h ago`;
+            const diffDay = Math.floor(diffHr / 24);
+            return `${diffDay}d ago`;
+        }
+
+        function getTeacherById(id) {
+            return scheduleService.teachers.find(t => t.id === id) || {
+                id,
+                name: "Unassigned Instructor",
+                email: "",
+                specialty: "General English",
+                color: "indigo"
+            };
+        }
+
+        function getPalette(colorKey) {
+            return COLOR_PALETTES.find(p => p.key === colorKey) || COLOR_PALETTES[0];
+        }
+
+        function showToast(message) {
+            const banner = document.getElementById("toastBanner");
+            const msgEl = document.getElementById("toastMessage");
+            msgEl.textContent = message;
+            banner.classList.remove("hidden");
+            banner.classList.add("flex");
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                banner.classList.add("hidden");
+                banner.classList.remove("flex");
+            }, 3200);
+        }
+
+        function initTimeSelectOptions() {
+            const select = document.getElementById("sessionStartInput");
+            if (!select) return;
+            select.innerHTML = HOURS.map(h => `<option value="${h}">${formatHour(h)}</option>`).join("");
+        }
+
+        function findConflictsForSession(candidate, ignoreId = null) {
+            const cStart = Number(candidate.startHour);
+            const cEnd = cStart + Number(candidate.duration);
+            const conflicts = [];
+
+            for (const existing of scheduleService.classes) {
+                if (ignoreId && existing.id === ignoreId) continue;
+                if (existing.day !== candidate.day) continue;
+
+                const eStart = Number(existing.startHour);
+                const eEnd = eStart + Number(existing.duration);
+                const overlaps = cStart < eEnd && cEnd > eStart;
+                if (!overlaps) continue;
+
+                if (existing.teacherId === candidate.teacherId) {
+                    const teacher = getTeacherById(candidate.teacherId);
+                    conflicts.push(`${teacher.name} is already teaching "${existing.course}" (${formatHour(eStart)}–${formatHour(eEnd)})`);
+                }
+                if (
+                    candidate.room &&
+                    existing.room &&
+                    existing.room.trim().toLowerCase() === candidate.room.trim().toLowerCase()
+                ) {
+                    conflicts.push(`Room "${existing.room}" is already booked for "${existing.course}" (${formatHour(eStart)}–${formatHour(eEnd)})`);
+                }
+            }
+            return conflicts;
+        }
+
+        // ------------------------------------------------------------------
+        // PASSWORD AUTHENTICATION & REMEMBER ME
+        // ------------------------------------------------------------------
+        function resolveAuthorizedAccount(email) {
+            const clean = (email || "").trim().toLowerCase();
+            if (!clean) return null;
+
+            const managerAcc = scheduleService.managers.find(m => m.email === clean);
+            if (managerAcc) {
+                return {
+                    role: "manager",
+                    email: managerAcc.email,
+                    password: managerAcc.password || DEFAULT_STAFF_PASSWORD,
+                    name: clean === DEFAULT_MANAGER_EMAIL ? "Academic Manager" : clean.split("@")[0]
+                };
+            }
+
+            const teacher = scheduleService.teachers.find(t => (t.email || "").trim().toLowerCase() === clean);
+            if (teacher) {
+                return {
+                    role: "teacher",
+                    email: teacher.email.trim().toLowerCase(),
+                    password: teacher.password || DEFAULT_STAFF_PASSWORD,
+                    name: teacher.name,
+                    teacherId: teacher.id
+                };
+            }
+            return null;
+        }
+
+        function renderQuickDemoAccounts() {
+            const container = document.getElementById("quickDemoAccountsList");
+            if (!container) return;
+
+            const rows = [
+                ...scheduleService.managers.map(m => ({
+                    email: m.email,
+                    password: m.password || DEFAULT_STAFF_PASSWORD,
+                    label: "Manager",
+                    badgeClass: "bg-indigo-100 text-indigo-800"
+                })),
+                ...scheduleService.teachers.map(t => ({
+                    email: t.email,
+                    password: t.password || DEFAULT_STAFF_PASSWORD,
+                    label: t.name,
+                    badgeClass: "bg-emerald-100 text-emerald-800"
+                }))
+            ];
+
+            container.innerHTML = rows.map(r => `
+                <button type="button" onclick="quickFillLogin('${escapeHtml(r.email)}', '${escapeHtml(r.password)}')"
+                        class="w-full flex items-center justify-between px-3 py-2 rounded-xl border border-slate-200/80 hover:border-indigo-300 hover:bg-indigo-50/40 text-left transition">
+                    <span class="text-xs font-medium text-slate-700 truncate pr-2">${escapeHtml(r.email)}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${r.badgeClass}">${escapeHtml(r.label)}</span>
+                </button>
+            `).join("");
+        }
+
+        window.quickFillLogin = function(email, password) {
+            document.getElementById("loginEmailInput").value = email;
+            document.getElementById("loginPasswordInput").value = password;
+            document.getElementById("loginErrorBox").classList.add("hidden");
+        };
+
+        window.toggleLoginPasswordVisibility = function() {
+            const input = document.getElementById("loginPasswordInput");
+            const btn = document.getElementById("togglePasswordBtn");
+            if (input.type === "password") {
+                input.type = "text";
+                btn.textContent = "Hide";
+            } else {
+                input.type = "password";
+                btn.textContent = "Show";
+            }
+        };
+
+        window.handlePasswordSignIn = function(event) {
+            event.preventDefault();
+            const emailInput = document.getElementById("loginEmailInput").value.trim().toLowerCase();
+            const passwordInput = document.getElementById("loginPasswordInput").value;
+            const rememberMe = document.getElementById("rememberMeCheckbox").checked;
+            const errBox = document.getElementById("loginErrorBox");
+
+            const account = resolveAuthorizedAccount(emailInput);
+            if (!account) {
+                errBox.textContent = "This email is not authorized. Ask the Academic Manager to add your email in Staff & Passwords.";
+                errBox.classList.remove("hidden");
+                return;
+            }
+
+            if (passwordInput !== account.password) {
+                errBox.textContent = "Incorrect password. Please check your password and try again.";
+                errBox.classList.remove("hidden");
+                return;
+            }
+
+            errBox.classList.add("hidden");
+            completeUserLogin(account, rememberMe);
+        };
+
+        function completeUserLogin(account, rememberMe = true) {
+            currentUser = account;
+            if (account.role === "teacher" && account.teacherId) {
+                selectedTeacherId = account.teacherId;
+            }
+
+            const sessionPayload = JSON.stringify({
+                email: account.email,
+                expiresAt: rememberMe ? Date.now() + 30 * 24 * 3600 * 1000 : null
+            });
+
+            if (rememberMe) {
+                localStorage.setItem(AUTH_SESSION_KEY, sessionPayload);
+                sessionStorage.removeItem(AUTH_SESSION_KEY);
+            } else {
+                sessionStorage.setItem(AUTH_SESSION_KEY, sessionPayload);
+                localStorage.removeItem(AUTH_SESSION_KEY);
+            }
+
+            document.getElementById("authGateOverlay").classList.add("hidden");
+            document.getElementById("mainAppWrapper").classList.remove("hidden");
+            document.getElementById("mainAppWrapper").classList.add("flex");
+
+            applyRolePermissions();
+            if (account.role === "teacher") {
+                switchTab("teacher");
+            } else {
+                switchTab("manager");
+            }
+            renderAll();
+            showToast(`Signed in as ${account.name}`);
+        }
+
+        function restoreSavedSession() {
+            try {
+                const raw = localStorage.getItem(AUTH_SESSION_KEY) || sessionStorage.getItem(AUTH_SESSION_KEY);
+                if (!raw) return false;
+                const parsed = JSON.parse(raw);
+                if (parsed.expiresAt && Date.now() > parsed.expiresAt) {
+                    localStorage.removeItem(AUTH_SESSION_KEY);
+                    return false;
+                }
+                const account = resolveAuthorizedAccount(parsed.email);
+                if (!account) return false;
+
+                currentUser = account;
+                if (account.role === "teacher" && account.teacherId) {
+                    selectedTeacherId = account.teacherId;
+                }
+                document.getElementById("authGateOverlay").classList.add("hidden");
+                document.getElementById("mainAppWrapper").classList.remove("hidden");
+                document.getElementById("mainAppWrapper").classList.add("flex");
+                applyRolePermissions();
+                if (account.role === "teacher") switchTab("teacher");
+                else switchTab("manager");
+                return true;
+            } catch {
+                return false;
+            }
+        }
+
+        window.signOutCurrentUser = function() {
+            currentUser = null;
+            localStorage.removeItem(AUTH_SESSION_KEY);
+            sessionStorage.removeItem(AUTH_SESSION_KEY);
+            document.getElementById("loginPasswordInput").value = "";
+            document.getElementById("mainAppWrapper").classList.add("hidden");
+            document.getElementById("mainAppWrapper").classList.remove("flex");
+            document.getElementById("authGateOverlay").classList.remove("hidden");
+            renderQuickDemoAccounts();
+        };
+
+        function applyRolePermissions() {
+            if (!currentUser) return;
+            const isManager = currentUser.role === "manager";
+
+            document.getElementById("activeUserEmailBadge").textContent = currentUser.email;
+            document.getElementById("activeUserRoleTag").textContent = isManager ? "Manager Access" : "Instructor Access";
+            document.getElementById("activeUserAvatar").textContent = (currentUser.name || "U").slice(0, 2).toUpperCase();
+
+            // Manager-only controls
+            const managerOnlyIds = [
+                "sidebarManageTeachersBtn",
+                "sidebarSettingsBtn",
+                "mobileManageTeachersBtn",
+                "headerManageTeachersBtn",
+                "headerNewSessionBtn",
+                "managerLessonReportsSection"
+            ];
+            managerOnlyIds.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.toggle("hidden", !isManager);
+            });
+
+            document.getElementById("teacherReadOnlyBanner").classList.toggle("hidden", isManager);
+            document.getElementById("gridHintText").textContent = isManager
+                ? "Click any empty slot to schedule a class, or click an existing session card to edit or reassign."
+                : "View-only master timetable across all instructors. Switch to Instructor Portal to log classes or change your password.";
+
+            // Instructor selector visibility in Teacher Portal
+            const selector = document.getElementById("teacherPortalSelector");
+            const heading = document.getElementById("teacherPortalNameHeading");
+            if (isManager) {
+                selector.classList.remove("hidden");
+                heading.classList.add("hidden");
+            } else {
+                selector.classList.add("hidden");
+                heading.classList.remove("hidden");
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // NAVIGATION & TAB SWITCHING
+        // ------------------------------------------------------------------
+        window.switchTab = function(tabName) {
+            activeTab = tabName;
+            const views = ["manager", "teacher", "logs"];
+            const titles = {
+                manager: "Master Timetable",
+                teacher: "Instructor Portal",
+                logs: "Audit & Change Log"
+            };
+
+            views.forEach(v => {
+                const viewEl = document.getElementById(`view-${v}`);
+                if (viewEl) viewEl.classList.toggle("hidden", v !== tabName);
+
+                const navBtn = document.getElementById(`nav-${v}`);
+                if (navBtn) {
+                    if (v === tabName) {
+                        navBtn.className = "nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all bg-indigo-600 text-white shadow-sm";
+                    } else {
+                        navBtn.className = "nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white transition-all";
+                    }
+                }
+
+                const mNavBtn = document.getElementById(`mnav-${v}`);
+                if (mNavBtn) {
+                    mNavBtn.className = v === tabName
+                        ? "mnav-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white whitespace-nowrap"
+                        : "mnav-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap";
+                }
+            });
+
+            document.getElementById("headerViewTitle").textContent = titles[tabName] || "Master Timetable";
+            renderAll();
+        };
+
+        window.setLogFilter = function(filterKey) {
+            currentLogFilter = filterKey;
+            ["ALL", "SCHEDULE", "LESSON", "REQUEST"].forEach(k => {
+                const btn = document.getElementById(`logfilter-${k}`);
+                if (!btn) return;
+                btn.className = k === filterKey
+                    ? "logfilter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-2xs"
+                    : "logfilter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900";
+            });
+            renderAuditLogs();
+        };
+
+        // ------------------------------------------------------------------
+        // DROPDOWN & ROSTER SYNCHRONIZATION
+        // ------------------------------------------------------------------
+        function syncTeacherDropdowns() {
+            const teachers = scheduleService.teachers;
+
+            const filterSel = document.getElementById("managerTeacherFilter");
+            if (filterSel) {
+                const prev = filterSel.value;
+                filterSel.innerHTML = `<option value="ALL">All Instructors (${teachers.length})</option>` +
+                    teachers.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join("");
+                if (prev === "ALL" || teachers.some(t => t.id === prev)) filterSel.value = prev;
+            }
+
+            const sessionTeacherSel = document.getElementById("sessionTeacherInput");
+            if (sessionTeacherSel) {
+                const prev = sessionTeacherSel.value;
+                sessionTeacherSel.innerHTML = teachers.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join("");
+                if (teachers.some(t => t.id === prev)) sessionTeacherSel.value = prev;
+            }
+
+            const portalSel = document.getElementById("teacherPortalSelector");
+            if (portalSel) {
+                if (currentUser?.role === "teacher" && currentUser.teacherId) {
+                    selectedTeacherId = currentUser.teacherId;
+                } else if (!teachers.some(t => t.id === selectedTeacherId)) {
+                    selectedTeacherId = teachers[0]?.id || "";
+                }
+                portalSel.innerHTML = teachers.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join("");
+                portalSel.value = selectedTeacherId;
+            }
+
+            const legend = document.getElementById("teacherLegend");
+            if (legend) {
+                legend.innerHTML = teachers.map(t => {
+                    const pal = getPalette(t.color);
+                    return `
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-white border border-slate-200/80 text-slate-700">
+                            <span class="w-2 h-2 rounded-full ${pal.dot}"></span>
+                            ${escapeHtml(t.name)}
+                        </span>
+                    `;
+                }).join("");
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // RENDER VIEW 1: MASTER TIMETABLE GRID & MANAGER LESSON REPORTS
+        // ------------------------------------------------------------------
+        window.renderManagerGrid = function() {
+            const tbody = document.getElementById("timetableBody");
+            if (!tbody) return;
+
+            const filterTeacher = document.getElementById("managerTeacherFilter")?.value || "ALL";
+            const isManager = currentUser?.role === "manager";
+            const visibleClasses = filterTeacher === "ALL"
+                ? scheduleService.classes
+                : scheduleService.classes.filter(c => c.teacherId === filterTeacher);
+
+            // KPI updates
+            document.getElementById("kpiTotalClasses").textContent = scheduleService.classes.length;
+            const totalHours = scheduleService.classes.reduce((acc, c) => acc + Number(c.duration || 1), 0);
+            document.getElementById("kpiTotalHours").textContent = `${totalHours}h`;
+            document.getElementById("kpiActiveTeachers").textContent = scheduleService.teachers.length;
+            const lessonLogsCount = scheduleService.logs.filter(l => l.action === "LESSON_LOG").length;
+            document.getElementById("kpiLessonLogs").textContent = lessonLogsCount;
+
+            tbody.innerHTML = HOURS.map(hour => {
+                const cells = DAYS.map(day => {
+                    const startingHere = visibleClasses.filter(c => c.day === day && Number(c.startHour) === hour);
+                    const continuingHere = visibleClasses.filter(c => {
+                        const s = Number(c.startHour);
+                        const e = s + Number(c.duration || 1);
+                        return c.day === day && hour > s && hour < e;
+                    });
+
+                    const cardsHtml = startingHere.map(c => {
+                        const teacher = getTeacherById(c.teacherId);
+                        const pal = getPalette(teacher.color);
+                        const endHour = Number(c.startHour) + Number(c.duration || 1);
+                        const clickAttr = isManager ? `onclick="openSessionModal('${escapeHtml(c.id)}')"` : "";
+                        const cursorClass = isManager ? "cursor-pointer hover:shadow-md hover:-translate-y-0.5" : "cursor-default";
+
+                        return `
+                            <div ${clickAttr} class="${pal.bg} ${pal.border} border rounded-xl p-2.5 transition-all ${cursorClass} mb-1.5 last:mb-0">
+                                <div class="flex items-center justify-between gap-1 mb-1">
+                                    <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold text-white ${pal.badge}">${formatHour(c.startHour)}–${formatHour(endHour)}</span>
+                                    <span class="text-[10px] font-semibold ${pal.sub} truncate">${escapeHtml(c.room)}</span>
+                                </div>
+                                <div class="text-xs font-bold ${pal.text} leading-snug">${escapeHtml(c.course)}</div>
+                                <div class="text-[11px] font-medium ${pal.sub} mt-1 flex items-center gap-1">
+                                    <span class="w-1.5 h-1.5 rounded-full ${pal.dot}"></span>
+                                    <span class="truncate">${escapeHtml(teacher.name)}</span>
+                                </div>
+                            </div>
+                        `;
+                    }).join("");
+
+                    const continuedHtml = continuingHere.map(c => {
+                        const teacher = getTeacherById(c.teacherId);
+                        const pal = getPalette(teacher.color);
+                        return `
+                            <div class="rounded-lg border border-dashed ${pal.border} ${pal.bg}/40 px-2 py-1 text-[10px] font-medium ${pal.sub} mb-1">
+                                ↳ ${escapeHtml(c.course)} (cont.)
+                            </div>
+                        `;
+                    }).join("");
+
+                    const emptyAddBtn = isManager
+                        ? `<button onclick="openSessionModal(null, '${day}', ${hour})" class="mt-1 w-full py-1 rounded-lg text-[11px] font-medium text-slate-400 hover:text-indigo-600 hover:bg-indigo-50/70 opacity-0 group-hover:opacity-100 transition">+ Add</button>`
+                        : "";
+
+                    return `
+                        <td class="p-2 align-top border-r border-slate-200/70 last:border-r-0 min-h-[82px] group hover:bg-slate-50/70 transition">
+                            ${cardsHtml}
+                            ${continuedHtml}
+                            ${emptyAddBtn}
+                        </td>
+                    `;
+                }).join("");
+
+                return `
+                    <tr>
+                        <td class="py-3 px-3 align-top text-xs font-bold text-slate-500 border-r border-slate-200/80 sticky left-0 bg-white z-10 whitespace-nowrap">
+                            ${formatHour(hour)}
+                        </td>
+                        ${cells}
+                    </tr>
+                `;
+            }).join("");
+
+            renderManagerLessonReports();
+        };
+
+        function renderManagerLessonReports() {
+            const listEl = document.getElementById("managerLessonReportsList");
+            const pillEl = document.getElementById("managerUnreadLogsPill");
+            if (!listEl || !pillEl) return;
+
+            const reports = scheduleService.logs.filter(l => l.action === "LESSON_LOG");
+            pillEl.textContent = `${reports.length} Report${reports.length === 1 ? "" : "s"}`;
+
+            if (reports.length === 0) {
+                listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No instructor lesson reports submitted yet.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = reports.slice(0, 8).map(r => `
+                <div class="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50/60">
+                    <div class="space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Class Completed</span>
+                            <span class="text-xs font-bold text-slate-900">${escapeHtml(r.summary)}</span>
+                        </div>
+                        <p class="text-xs text-slate-600">${escapeHtml(r.details)}</p>
+                    </div>
+                    <span class="text-[11px] font-medium text-slate-400 shrink-0">${formatRelativeTime(r.timestamp)}</span>
+                </div>
+            `).join("");
+        }
+
+        // ------------------------------------------------------------------
+        // RENDER VIEW 2: INSTRUCTOR PORTAL
+        // ------------------------------------------------------------------
+        window.switchSelectedTeacher = function(teacherId) {
+            selectedTeacherId = teacherId;
+            renderTeacherView();
+        };
+
+        function renderTeacherView() {
+            const teacher = getTeacherById(selectedTeacherId);
+            const pal = getPalette(teacher.color);
+
+            const avatar = document.getElementById("teacherPortalAvatar");
+            avatar.textContent = teacher.name.split(" ").map(p => p[0]).join("").slice(0, 2).toUpperCase();
+            avatar.className = `w-14 h-14 rounded-2xl ${pal.badge} text-white flex items-center justify-center text-xl font-bold shadow-sm shrink-0`;
+
+            document.getElementById("teacherPortalEmail").textContent = teacher.email || "—";
+            document.getElementById("teacherPortalNameHeading").textContent = teacher.name;
+            document.getElementById("teacherPortalSpecialty").textContent = teacher.specialty || "Speaking Instructor";
+
+            const myClasses = scheduleService.classes
+                .filter(c => c.teacherId === teacher.id)
+                .sort((a, b) => DAYS.indexOf(a.day) - DAYS.indexOf(b.day) || Number(a.startHour) - Number(b.startHour));
+
+            const totalHours = myClasses.reduce((sum, c) => sum + Number(c.duration || 1), 0);
+            document.getElementById("statTeacherHours").textContent = `${totalHours}h`;
+            document.getElementById("statTeacherClasses").textContent = myClasses.length;
+
+            const hoursByDay = {};
+            myClasses.forEach(c => {
+                hoursByDay[c.day] = (hoursByDay[c.day] || 0) + Number(c.duration || 1);
+            });
+            let busiestDay = "—";
+            let maxH = 0;
+            Object.entries(hoursByDay).forEach(([d, h]) => {
+                if (h > maxH) {
+                    maxH = h;
+                    busiestDay = d.slice(0, 3);
+                }
+            });
+            document.getElementById("statTeacherBusiest").textContent = busiestDay;
+
+            // Unread personal schedule notifications
+            const unreadAlerts = scheduleService.notifications.filter(n => n.teacherId === teacher.id && !n.read);
+            const alertsBox = document.getElementById("teacherAlertsBox");
+            const alertsList = document.getElementById("teacherAlertsList");
+            if (unreadAlerts.length > 0) {
+                alertsBox.classList.remove("hidden");
+                alertsList.innerHTML = unreadAlerts.map(a => `
+                    <div class="rounded-xl bg-white/90 border border-amber-200/80 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                        <div>
+                            <div class="text-xs font-bold text-slate-900">${escapeHtml(a.title)}</div>
+                            <div class="text-xs text-slate-600">${escapeHtml(a.message)}</div>
+                        </div>
+                        <span class="text-[10px] font-medium text-slate-400 shrink-0">${formatRelativeTime(a.timestamp)}</span>
+                    </div>
+                `).join("");
+            } else {
+                alertsBox.classList.add("hidden");
+            }
+
+            // Assigned class cards
+            const cardsContainer = document.getElementById("teacherScheduleCards");
+            if (myClasses.length === 0) {
+                cardsContainer.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl border border-slate-200/80 p-8 text-center">
+                        <p class="text-sm font-semibold text-slate-700">No sessions assigned yet</p>
+                        <p class="text-xs text-slate-500 mt-1">Once the Academic Manager schedules classes for ${escapeHtml(teacher.name)}, they will appear here.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            cardsContainer.innerHTML = myClasses.map(c => {
+                const endHour = Number(c.startHour) + Number(c.duration || 1);
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs flex flex-col justify-between gap-4">
+                        <div class="space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${pal.bg} ${pal.text} border ${pal.border}">
+                                    ${escapeHtml(c.day)} • ${formatHour(c.startHour)}–${formatHour(endHour)}
+                                </span>
+                                <span class="text-xs font-semibold text-slate-500">${escapeHtml(c.room)}</span>
+                            </div>
+                            <h4 class="text-base font-bold text-slate-900">${escapeHtml(c.course)}</h4>
+                            <p class="text-xs text-slate-500">${escapeHtml(c.notes || "Standard speaking club syllabus session.")}</p>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-100 flex items-center gap-2">
+                            <button onclick="openLessonLogModal('${escapeHtml(c.id)}')" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+                                Log Class Work
+                            </button>
+                            <button onclick="openFlagModal('${escapeHtml(c.id)}')" class="py-2 px-3 rounded-xl border border-slate-200 hover:bg-amber-50 hover:text-amber-800 hover:border-amber-200 text-slate-600 text-xs font-semibold transition">
+                                Flag Issue
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        // ------------------------------------------------------------------
+        // RENDER VIEW 3: AUDIT & CHANGE LOG
+        // ------------------------------------------------------------------
+        function renderAuditLogs() {
+            const feed = document.getElementById("auditLogFeed");
+            if (!feed) return;
+
+            let filtered = scheduleService.logs;
+            if (currentLogFilter === "SCHEDULE") {
+                filtered = filtered.filter(l => ["CREATE", "EDIT", "DELETE"].includes(l.action));
+            } else if (currentLogFilter === "LESSON") {
+                filtered = filtered.filter(l => l.action === "LESSON_LOG");
+            } else if (currentLogFilter === "REQUEST") {
+                filtered = filtered.filter(l => l.action === "REQUEST");
+            }
+
+            if (filtered.length === 0) {
+                feed.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">No audit entries match this filter yet.</div>`;
+                return;
+            }
+
+            const badgeStyles = {
+                CREATE: "bg-indigo-100 text-indigo-800",
+                EDIT: "bg-sky-100 text-sky-800",
+                DELETE: "bg-rose-100 text-rose-800",
+                LESSON_LOG: "bg-emerald-100 text-emerald-800",
+                REQUEST: "bg-amber-100 text-amber-800"
+            };
+
+            feed.innerHTML = filtered.map(item => {
+                const badgeClass = badgeStyles[item.action] || "bg-slate-100 text-slate-700";
+                return `
+                    <div class="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50/60">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${badgeClass}">${escapeHtml(item.action)}</span>
+                                <span class="text-xs font-bold text-slate-900">${escapeHtml(item.summary)}</span>
+                            </div>
+                            ${item.details ? `<p class="text-xs text-slate-600">${escapeHtml(item.details)}</p>` : ""}
+                        </div>
+                        <div class="text-left sm:text-right shrink-0">
+                            <div class="text-[11px] font-semibold text-slate-700">${escapeHtml(item.actorName || "System")}</div>
+                            <div class="text-[11px] text-slate-400">${formatRelativeTime(item.timestamp)}</div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        // ------------------------------------------------------------------
+        // SESSION MODAL (CREATE / EDIT / DELETE)
+        // ------------------------------------------------------------------
+        window.openSessionModal = function(sessionId = null, defaultDay = "Monday", defaultHour = 13) {
+            if (currentUser?.role !== "manager") return;
+
+            const modal = document.getElementById("sessionModal");
+            const title = document.getElementById("sessionModalTitle");
+            const delBtn = document.getElementById("deleteSessionBtn");
+
+            if (sessionId) {
+                const existing = scheduleService.classes.find(c => c.id === sessionId);
+                if (!existing) return;
+                title.textContent = "Edit Scheduled Session";
+                document.getElementById("sessionIdInput").value = existing.id;
+                document.getElementById("sessionCourseInput").value = existing.course;
+                document.getElementById("sessionTeacherInput").value = existing.teacherId;
+                document.getElementById("sessionRoomInput").value = existing.room;
+                document.getElementById("sessionDayInput").value = existing.day;
+                document.getElementById("sessionStartInput").value = existing.startHour;
+                document.getElementById("sessionDurationInput").value = existing.duration;
+                document.getElementById("sessionNotesInput").value = existing.notes || "";
+                delBtn.classList.remove("hidden");
+            } else {
+                title.textContent = "Schedule New Session";
+                document.getElementById("sessionIdInput").value = "";
+                document.getElementById("sessionCourseInput").value = "";
+                document.getElementById("sessionTeacherInput").value = scheduleService.teachers[0]?.id || "";
+                document.getElementById("sessionRoomInput").value = "Studio A";
+                document.getElementById("sessionDayInput").value = defaultDay;
+                document.getElementById("sessionStartInput").value = defaultHour;
+                document.getElementById("sessionDurationInput").value = 1;
+                document.getElementById("sessionNotesInput").value = "";
+                delBtn.classList.add("hidden");
+            }
+
+            checkModalConflicts();
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        };
+
+        window.closeSessionModal = function() {
+            const modal = document.getElementById("sessionModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        };
+
+        window.checkModalConflicts = function() {
+            const ignoreId = document.getElementById("sessionIdInput").value || null;
+            const candidate = {
+                teacherId: document.getElementById("sessionTeacherInput").value,
+                room: document.getElementById("sessionRoomInput").value,
+                day: document.getElementById("sessionDayInput").value,
+                startHour: Number(document.getElementById("sessionStartInput").value),
+                duration: Number(document.getElementById("sessionDurationInput").value)
+            };
+
+            const conflicts = findConflictsForSession(candidate, ignoreId);
+            const box = document.getElementById("conflictWarningBox");
+            const txt = document.getElementById("conflictWarningText");
+            if (conflicts.length > 0) {
+                txt.textContent = conflicts.join(" • ");
+                box.classList.remove("hidden");
+            } else {
+                box.classList.add("hidden");
+            }
+        };
+
+        window.handleSessionSubmit = async function(event) {
+            event.preventDefault();
+            if (currentUser?.role !== "manager") return;
+
+            const existingId = document.getElementById("sessionIdInput").value;
+            const isNew = !existingId;
+            const sessionObj = {
+                id: existingId || ("c_" + Date.now()),
+                course: document.getElementById("sessionCourseInput").value.trim(),
+                teacherId: document.getElementById("sessionTeacherInput").value,
+                room: document.getElementById("sessionRoomInput").value.trim(),
+                day: document.getElementById("sessionDayInput").value,
+                startHour: Number(document.getElementById("sessionStartInput").value),
+                duration: Number(document.getElementById("sessionDurationInput").value),
+                notes: document.getElementById("sessionNotesInput").value.trim()
+            };
+
+            const shouldNotify = document.getElementById("sessionNotifyCheckbox").checked;
+            const teacher = getTeacherById(sessionObj.teacherId);
+
+            await scheduleService.saveClass(sessionObj, isNew);
+            await scheduleService.addLog({
+                action: isNew ? "CREATE" : "EDIT",
+                actorRole: "Manager",
+                actorName: currentUser.name,
+                summary: `${isNew ? "Scheduled" : "Updated"} "${sessionObj.course}" (${sessionObj.day} ${formatHour(sessionObj.startHour)})`,
+                details: `Instructor: ${teacher.name} • Room: ${sessionObj.room}`
+            });
+
+            if (shouldNotify) {
+                await scheduleService.addNotification({
+                    teacherId: sessionObj.teacherId,
+                    title: isNew ? "New Class Assigned" : "Class Schedule Updated",
+                    message: `${sessionObj.course} on ${sessionObj.day} at ${formatHour(sessionObj.startHour)} (${sessionObj.room}).`
+                });
+            }
+
+            closeSessionModal();
+            showToast(isNew ? "Session published to timetable" : "Session changes saved");
+        };
+
+        window.handleDeleteSession = async function() {
+            const id = document.getElementById("sessionIdInput").value;
+            if (!id || currentUser?.role !== "manager") return;
+            const existing = scheduleService.classes.find(c => c.id === id);
+            await scheduleService.deleteClass(id);
+            if (existing) {
+                const teacher = getTeacherById(existing.teacherId);
+                await scheduleService.addLog({
+                    action: "DELETE",
+                    actorRole: "Manager",
+                    actorName: currentUser.name,
+                    summary: `Removed "${existing.course}" from ${existing.day} ${formatHour(existing.startHour)}`,
+                    details: `Previously assigned to ${teacher.name}`
+                });
+            }
+            closeSessionModal();
+            showToast("Session removed");
+        };
+
+        // ------------------------------------------------------------------
+        // TEACHER FLAG & LESSON REPORT MODALS
+        // ------------------------------------------------------------------
+        window.openFlagModal = function(sessionId) {
+            const c = scheduleService.classes.find(item => item.id === sessionId);
+            if (!c) return;
+            document.getElementById("flagSessionIdInput").value = c.id;
+            document.getElementById("flagSessionSummary").textContent = `${c.course} • ${c.day} ${formatHour(c.startHour)} (${c.room})`;
+            document.getElementById("flagReasonInput").value = "";
+            const modal = document.getElementById("flagModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        };
+
+        window.closeFlagModal = function() {
+            const modal = document.getElementById("flagModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        };
+
+        window.handleFlagSubmit = async function(event) {
+            event.preventDefault();
+            const sessionId = document.getElementById("flagSessionIdInput").value;
+            const reason = document.getElementById("flagReasonInput").value.trim();
+            const c = scheduleService.classes.find(item => item.id === sessionId);
+            const teacher = getTeacherById(selectedTeacherId);
+
+            await scheduleService.addLog({
+                action: "REQUEST",
+                actorRole: "Teacher",
+                actorName: teacher.name,
+                teacherId: teacher.id,
+                sessionId,
+                summary: `${teacher.name} flagged schedule issue for ${c ? c.course : "session"}`,
+                details: reason
+            });
+
+            closeFlagModal();
+            showToast("Schedule request sent to Manager");
+        };
+
+        window.openLessonLogModal = function(sessionId) {
+            const c = scheduleService.classes.find(item => item.id === sessionId);
+            if (!c) return;
+            document.getElementById("lessonLogSessionIdInput").value = c.id;
+            document.getElementById("lessonLogSessionSummary").textContent = `${c.course} • ${c.day} ${formatHour(c.startHour)} (${c.room})`;
+            document.getElementById("lessonLogNotesInput").value = "";
+            const modal = document.getElementById("lessonLogModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        };
+
+        window.closeLessonLogModal = function() {
+            const modal = document.getElementById("lessonLogModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        };
+
+        window.handleLessonLogSubmit = async function(event) {
+            event.preventDefault();
+            const sessionId = document.getElementById("lessonLogSessionIdInput").value;
+            const notes = document.getElementById("lessonLogNotesInput").value.trim();
+            const c = scheduleService.classes.find(item => item.id === sessionId);
+            const teacher = getTeacherById(selectedTeacherId);
+
+            await scheduleService.addLog({
+                action: "LESSON_LOG",
+                actorRole: "Teacher",
+                actorName: teacher.name,
+                teacherId: teacher.id,
+                sessionId,
+                courseTitle: c ? c.course : "Speaking Session",
+                summary: `${teacher.name} logged completed lesson for ${c ? c.course : "Speaking Session"}`,
+                details: notes
+            });
+
+            closeLessonLogModal();
+            showToast("Lesson report submitted to Manager");
+        };
+
+        // ------------------------------------------------------------------
+        // STAFF ROSTER, MANAGER EMAILS & PASSWORDS MODAL (MANAGER)
+        // ------------------------------------------------------------------
+        window.openTeachersModal = function() {
+            if (currentUser?.role !== "manager") return;
+            renderManagersAndTeachersLists();
+            const modal = document.getElementById("teachersModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        };
+
+        window.closeTeachersModal = function() {
+            const modal = document.getElementById("teachersModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        };
+
+        function renderManagersAndTeachersLists() {
+            const mgrList = document.getElementById("managerEmailsList");
+            if (mgrList) {
+                mgrList.innerHTML = scheduleService.managers.map(m => {
+                    const isDefault = m.email === DEFAULT_MANAGER_EMAIL;
+                    return `
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border border-indigo-100">
+                            <div class="min-w-0">
+                                <span class="text-xs font-semibold text-slate-800 block truncate">${escapeHtml(m.email)}</span>
+                                <span class="text-[11px] font-mono text-slate-400">Password: ${escapeHtml(m.password || DEFAULT_STAFF_PASSWORD)}</span>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <button type="button" onclick="promptUpdateStaffPassword('manager', '${escapeHtml(m.email)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-800 text-[11px] font-semibold">
+                                    Set Password
+                                </button>
+                                ${isDefault
+                                    ? `<span class="text-[10px] font-bold uppercase text-indigo-600">Primary</span>`
+                                    : `<button type="button" onclick="handleRemoveManagerEmail('${escapeHtml(m.email)}')" class="text-xs font-semibold text-rose-600 hover:underline">Remove</button>`
+                                }
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+            }
+
+            const tList = document.getElementById("teachersManageList");
+            if (tList) {
+                tList.innerHTML = scheduleService.teachers.map(t => {
+                    const pal = getPalette(t.color);
+                    return `
+                        <div class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="w-3 h-3 rounded-full ${pal.dot} shrink-0"></span>
+                                <div class="min-w-0">
+                                    <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(t.name)} <span class="font-normal text-slate-400">(${escapeHtml(t.specialty)})</span></div>
+                                    <div class="text-[11px] text-slate-500 truncate">${escapeHtml(t.email)} • <span class="font-mono text-slate-400">Pwd: ${escapeHtml(t.password || DEFAULT_STAFF_PASSWORD)}</span></div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <button type="button" onclick="promptUpdateStaffPassword('teacher', '${escapeHtml(t.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-800 text-[11px] font-semibold">
+                                    Set Password
+                                </button>
+                                <button type="button" onclick="handleRemoveTeacher('${escapeHtml(t.id)}')" class="text-xs font-semibold text-rose-600 hover:underline">Remove</button>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+            }
+        }
+
+        window.handleAddManagerEmail = async function(event) {
+            event.preventDefault();
+            const emailInput = document.getElementById("newManagerEmailInput");
+            const pwdInput = document.getElementById("newManagerPasswordInput");
+            const email = emailInput.value.trim().toLowerCase();
+            const password = pwdInput.value.trim() || DEFAULT_STAFF_PASSWORD;
+            if (!email) return;
+
+            await scheduleService.addManagerAccount(email, password);
+            emailInput.value = "";
+            pwdInput.value = "";
+            renderManagersAndTeachersLists();
+            renderQuickDemoAccounts();
+            showToast(`Added manager ${email}`);
+        };
+
+        window.handleRemoveManagerEmail = async function(email) {
+            await scheduleService.removeManagerAccount(email);
+            renderManagersAndTeachersLists();
+            renderQuickDemoAccounts();
+            showToast("Manager email removed");
+        };
+
+        window.handleAddTeacher = async function(event) {
+            event.preventDefault();
+            const name = document.getElementById("newTeacherName").value.trim();
+            const email = document.getElementById("newTeacherEmail").value.trim().toLowerCase();
+            const password = document.getElementById("newTeacherPassword").value.trim() || DEFAULT_STAFF_PASSWORD;
+            const specialty = document.getElementById("newTeacherSpecialty").value.trim();
+            if (!name || !email) return;
+
+            const colorObj = COLOR_PALETTES[scheduleService.teachers.length % COLOR_PALETTES.length];
+            const teacherObj = {
+                id: "t_" + Date.now(),
+                name,
+                email,
+                password,
+                specialty: specialty || "Speaking Instructor",
+                color: colorObj.key
+            };
+
+            await scheduleService.saveTeacher(teacherObj, true);
+            document.getElementById("newTeacherName").value = "";
+            document.getElementById("newTeacherEmail").value = "";
+            document.getElementById("newTeacherPassword").value = DEFAULT_STAFF_PASSWORD;
+            document.getElementById("newTeacherSpecialty").value = "";
+            renderManagersAndTeachersLists();
+            renderQuickDemoAccounts();
+            showToast(`Added instructor ${name}`);
+        };
+
+        window.handleRemoveTeacher = async function(teacherId) {
+            await scheduleService.deleteTeacher(teacherId);
+            renderManagersAndTeachersLists();
+            renderQuickDemoAccounts();
+            showToast("Instructor removed from roster");
+        };
+
+        window.promptUpdateStaffPassword = async function(role, identifier) {
+            if (role === "manager") {
+                const mgr = scheduleService.managers.find(m => m.email === identifier);
+                if (!mgr) return;
+                document.getElementById("newManagerEmailInput").value = mgr.email;
+                document.getElementById("newManagerPasswordInput").value = mgr.password || DEFAULT_STAFF_PASSWORD;
+                document.getElementById("newManagerPasswordInput").focus();
+                showToast(`Edit password above & click + Add Manager to update ${mgr.email}`);
+            } else {
+                const t = scheduleService.teachers.find(item => item.id === identifier);
+                if (!t) return;
+                const cycled = t.password === DEFAULT_STAFF_PASSWORD ? "teach2026" : DEFAULT_STAFF_PASSWORD;
+                await scheduleService.saveTeacher({ ...t, password: cycled }, false);
+                renderManagersAndTeachersLists();
+                renderQuickDemoAccounts();
+                showToast(`Updated ${t.name}'s password to "${cycled}"`);
+            }
+        };
+
+        // ------------------------------------------------------------------
+        // SELF-SERVICE PASSWORD CHANGE (TEACHER & MANAGER)
+        // ------------------------------------------------------------------
+        window.openChangePasswordModal = function() {
+            if (!currentUser || !currentUser.email) return;
+            document.getElementById("changePasswordAccountLabel").textContent = `Account: ${currentUser.email}`;
+            document.getElementById("currentPasswordInput").value = "";
+            document.getElementById("newSelfPasswordInput").value = "";
+            document.getElementById("confirmSelfPasswordInput").value = "";
+            const errBox = document.getElementById("changePasswordErrorBox");
+            errBox.classList.add("hidden");
+            errBox.textContent = "";
+
+            const modal = document.getElementById("changePasswordModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        };
+
+        window.closeChangePasswordModal = function() {
+            const modal = document.getElementById("changePasswordModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        };
+
+        window.handleSelfPasswordChange = async function(event) {
+            event.preventDefault();
+            if (!currentUser || !currentUser.email) return;
+
+            const currentInput = document.getElementById("currentPasswordInput").value;
+            const newPwd = document.getElementById("newSelfPasswordInput").value.trim();
+            const confirmPwd = document.getElementById("confirmSelfPasswordInput").value.trim();
+            const errBox = document.getElementById("changePasswordErrorBox");
+            errBox.classList.add("hidden");
+
+            const account = resolveAuthorizedAccount(currentUser.email);
+            if (!account) {
+                errBox.textContent = "Account not found. Please sign out and sign back in.";
+                errBox.classList.remove("hidden");
+                return;
+            }
+
+            if (currentInput !== account.password) {
+                errBox.textContent = "Current password is incorrect.";
+                errBox.classList.remove("hidden");
+                return;
+            }
+
+            if (newPwd.length < 4) {
+                errBox.textContent = "New password must be at least 4 characters long.";
+                errBox.classList.remove("hidden");
+                return;
+            }
+
+            if (newPwd !== confirmPwd) {
+                errBox.textContent = "New password and confirmation do not match.";
+                errBox.classList.remove("hidden");
+                return;
+            }
+
+            if (account.role === "manager") {
+                await scheduleService.addManagerAccount(account.email, newPwd);
+            } else {
+                const teacherRecord = scheduleService.teachers.find(t => t.id === account.teacherId);
+                if (teacherRecord) {
+                    await scheduleService.saveTeacher({ ...teacherRecord, password: newPwd }, false);
+                }
+            }
+
+            await scheduleService.addLog({
+                action: "EDIT",
+                actorRole: account.role === "manager" ? "Manager" : "Teacher",
+                actorName: account.name,
+                summary: `${account.name} updated their account password`,
+                details: account.email
+            });
+
+            closeChangePasswordModal();
+            showToast("Your password has been updated!");
+        };
+
+        // ------------------------------------------------------------------
+        // NOTIFICATION DRAWER
+        // ------------------------------------------------------------------
+        window.toggleNotificationDrawer = function(forceState = null) {
+            const drawer = document.getElementById("notificationDrawer");
+            const backdrop = document.getElementById("notificationDrawerBackdrop");
+            const shouldOpen = forceState !== null ? forceState : drawer.classList.contains("translate-x-full");
+
+            if (shouldOpen) {
+                renderNotificationDrawer();
+                backdrop.classList.remove("hidden");
+                drawer.classList.remove("translate-x-full");
+            } else {
+                backdrop.classList.add("hidden");
+                drawer.classList.add("translate-x-full");
+            }
+        };
+
+        function renderNotificationDrawer() {
+            const list = document.getElementById("notificationDrawerList");
+            const countLabel = document.getElementById("drawerCountLabel");
+            const relevant = currentUser?.role === "teacher"
+                ? scheduleService.notifications.filter(n => n.teacherId === currentUser.teacherId)
+                : scheduleService.notifications;
+
+            countLabel.textContent = `${relevant.length} notification${relevant.length === 1 ? "" : "s"}`;
+            if (relevant.length === 0) {
+                list.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">No notifications yet.</div>`;
+                return;
+            }
+
+            list.innerHTML = relevant.map(n => `
+                <div class="p-3.5 rounded-xl ${n.read ? "bg-white" : "bg-indigo-50/50"} space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-slate-900">${escapeHtml(n.title)}</span>
+                        <span class="text-[10px] text-slate-400">${formatRelativeTime(n.timestamp)}</span>
+                    </div>
+                    <p class="text-xs text-slate-600">${escapeHtml(n.message)}</p>
+                </div>
+            `).join("");
+        }
+
+        window.markAllNotificationsRead = async function() {
+            const tid = currentUser?.role === "teacher" ? currentUser.teacherId : null;
+            await scheduleService.markNotificationsRead(tid);
+            renderNotificationDrawer();
+            showToast("Notifications marked as read");
+        };
+
+        window.markTeacherNotificationsRead = async function() {
+            await scheduleService.markNotificationsRead(selectedTeacherId);
+            showToast("Schedule updates acknowledged");
+        };
+
+        // ------------------------------------------------------------------
+        // SETTINGS, BRAND ICON & FIREBASE SYNC MODAL
+        // ------------------------------------------------------------------
+        window.openSettingsModal = function() {
+            if (currentUser?.role !== "manager") return;
+            const savedCfg = localStorage.getItem(FB_CONFIG_KEY);
+            document.getElementById("firebaseConfigInput").value = savedCfg || JSON.stringify(DEFAULT_FIREBASE_CONFIG, null, 2);
+            document.getElementById("firebaseErrorText").classList.add("hidden");
+            const modal = document.getElementById("settingsModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        };
+
+        window.closeSettingsModal = function() {
+            const modal = document.getElementById("settingsModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        };
+
+        window.connectFirebaseFromUI = async function() {
+            const errEl = document.getElementById("firebaseErrorText");
+            errEl.classList.add("hidden");
+            try {
+                const raw = document.getElementById("firebaseConfigInput").value.trim();
+                const parsed = JSON.parse(raw);
+                if (!parsed.projectId) throw new Error("Missing projectId in Firebase config JSON.");
+                await scheduleService.connectFirebase(parsed);
+                closeSettingsModal();
+                showToast("Connected to Firebase Firestore Live Sync!");
+            } catch (err) {
+                errEl.textContent = err.message || "Invalid Firebase JSON configuration.";
+                errEl.classList.remove("hidden");
+            }
+        };
+
+        window.resetDemoSeedData = function() {
+            scheduleService.resetToSeed(true);
+            closeSettingsModal();
+            showToast("Sample schedule, staff & logs restored");
+        };
+
+        function applyBrandIcon(dataUrl) {
+            const boxes = document.querySelectorAll(".brand-logo-box");
+            boxes.forEach(box => {
+                if (dataUrl) {
+                    box.innerHTML = `<img src="${dataUrl}" alt="School Logo" class="w-full h-full object-cover">`;
+                } else {
+                    box.innerHTML = `
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                    `;
+                }
+            });
+        }
+
+        window.handleBrandIconUpload = function(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const dataUrl = e.target.result;
+                localStorage.setItem(BRAND_ICON_KEY, dataUrl);
+                applyBrandIcon(dataUrl);
+                showToast("Brand icon updated");
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.resetBrandIcon = function() {
+            localStorage.removeItem(BRAND_ICON_KEY);
+            applyBrandIcon(null);
+            showToast("Default icon restored");
+        };
+
+        // ------------------------------------------------------------------
+        // GLOBAL UI INDICATORS & MAIN RENDER LOOP
+        // ------------------------------------------------------------------
+        function updateGlobalIndicators() {
+            const isFirebase = scheduleService.mode === "firebase";
+            const badge = document.getElementById("connectionBadge");
+            const dot = document.getElementById("connectionDot");
+            const label = document.getElementById("connectionLabel");
+            const loginSync = document.getElementById("loginCloudSyncBadge");
+
+            if (isFirebase) {
+                badge.className = "flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200/80 hover:bg-emerald-100 transition";
+                dot.className = "w-2 h-2 rounded-full bg-emerald-500 animate-pulse";
+                label.textContent = "Firebase Live";
+                if (loginSync) {
+                    loginSync.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Cloud Ready`;
+                }
+            } else {
+                badge.className = "flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200/80 hover:bg-amber-100 transition";
+                dot.className = "w-2 h-2 rounded-full bg-amber-500";
+                label.textContent = "Local Mode";
+                if (loginSync) {
+                    loginSync.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Local Ready`;
+                }
+            }
+
+            const relevantNotifs = currentUser?.role === "teacher"
+                ? scheduleService.notifications.filter(n => n.teacherId === currentUser.teacherId && !n.read)
+                : scheduleService.notifications.filter(n => !n.read);
+
+            const unreadCount = relevantNotifs.length;
+            const headerBadge = document.getElementById("headerAlertBadge");
+            const sidebarBadge = document.getElementById("sidebarUnreadBadge");
+            if (unreadCount > 0) {
+                headerBadge.textContent = unreadCount;
+                headerBadge.classList.remove("hidden");
+                sidebarBadge.textContent = unreadCount;
+                sidebarBadge.classList.remove("hidden");
+            } else {
+                headerBadge.classList.add("hidden");
+                sidebarBadge.classList.add("hidden");
+            }
+
+            document.getElementById("sidebarLogCount").textContent = scheduleService.logs.length;
+        }
+
+        function renderAll() {
+            syncTeacherDropdowns();
+            updateGlobalIndicators();
+            renderQuickDemoAccounts();
+            if (activeTab === "manager") renderManagerGrid();
+            if (activeTab === "teacher") renderTeacherView();
+            if (activeTab === "logs") renderAuditLogs();
+        }
+
+        // ------------------------------------------------------------------
+        // INITIALIZATION
+        // ------------------------------------------------------------------
+        window.addEventListener("DOMContentLoaded", async () => {
+            initTimeSelectOptions();
+            applyBrandIcon(localStorage.getItem(BRAND_ICON_KEY));
+
+            scheduleService.subscribe(() => renderAll());
+            restoreSavedSession();
+            renderAll();
+
+            // Auto-connect to London Speaking Club Firebase Firestore
+            try {
+                const savedCfgRaw = localStorage.getItem(FB_CONFIG_KEY);
+                const cfg = savedCfgRaw ? JSON.parse(savedCfgRaw) : DEFAULT_FIREBASE_CONFIG;
+                if (cfg && cfg.projectId) {
+                    await scheduleService.connectFirebase(cfg);
+                    restoreSavedSession();
+                    renderAll();
+                }
+            } catch (err) {
+                console.warn("Firestore auto-connect fell back to local mode:", err);
+            }
+        });
+    </script>
+</body>
+</html>
