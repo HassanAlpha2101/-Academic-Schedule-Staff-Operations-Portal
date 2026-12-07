@@ -64,4 +64,3 @@ logs — Chronological audit trail and lesson reports
 
 notifications — Targeted schedule update alerts for instructors
 
-ount (manager@londonspeakingclub.com / london123) and immediately update your password under Staff & Passwords.
